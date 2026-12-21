@@ -1,0 +1,20 @@
+{
+  "items": 3686,
+  "assignment": "minimum squared residual distance per raw (a,b) prefix",
+  "prefix_changes": 0,
+  "max_prefix_size": 24,
+  "prefix_capacity": 256,
+  "old": {
+    "unique_sids": 3675,
+    "collision_items": 22,
+    "changed_from_raw": 462,
+    "decoded_mse": 0.15520912408828735
+  },
+  "new": {
+    "unique_sids": 3686,
+    "collision_items": 0,
+    "changed_from_raw": 294,
+    "decoded_mse": 0.1376587450504303
+  },
+  "items_sha256": "d31f4a247c9ca97911db2ee44f803bd55dbc053341938bf5d35733885b362b5c"
+}

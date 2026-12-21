@@ -1,0 +1,58 @@
+{
+  "method": "teacher_pg",
+  "seed": 42,
+  "graph": "none",
+  "weight": 0.0,
+  "items": [
+    {
+      "rank": 1,
+      "item": 1985,
+      "sid": "<a_209><b_106><c_176>",
+      "title": "Kreg SML-C2 2-Inch Washer Head #8 Coarse Pocket Screws, 50 Count",
+      "prefix_cardinality": [
+        3686,
+        35,
+        3,
+        1
+      ]
+    },
+    {
+      "rank": 2,
+      "item": 2491,
+      "sid": "<a_61><b_214><c_208>",
+      "title": "Kreg SML-F125-100 1-1/4-Inch 7-Fine Washer-Head Pocket Screws, 100-Count",
+      "prefix_cardinality": [
+        3686,
+        42,
+        1,
+        1
+      ]
+    },
+    {
+      "rank": 3,
+      "item": 495,
+      "sid": "<a_127><b_151><c_69>",
+      "title": "National Hardware S819-841 CD8377 51 Piece Peg Board Hook Kit in Zinc",
+      "prefix_cardinality": [
+        3686,
+        23,
+        1,
+        1
+      ]
+    }
+  ],
+  "history": [
+    {
+      "item": 1,
+      "sid": "<a_167><b_50><c_221>"
+    },
+    {
+      "item": 2,
+      "sid": "<a_167><b_50><c_198>"
+    },
+    {
+      "item": 3,
+      "sid": "<a_61><b_250><c_143>"
+    }
+  ]
+}

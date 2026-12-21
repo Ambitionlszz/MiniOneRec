@@ -1,0 +1,17 @@
+# Core UN01-07 and CPU checks. Install the appropriate PyTorch build first.
+torch==2.8.0
+numpy==2.2.6
+scipy==1.15.3
+scikit-learn==1.7.2
+transformers==4.57.1
+safetensors==0.6.2
+accelerate==1.11.0
+# Upstream SFT, GRPO, evaluation and data preparation
+datasets==3.6.0
+trl==0.23.1
+fire==0.7.1
+pandas==2.3.3
+wandb==0.22.2
+tqdm
+packaging
+loguru
