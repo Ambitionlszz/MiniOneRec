@@ -3,27 +3,30 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>MiniOneRec | Generative recommendation with semantic IDs</title>
-  <meta name="description" content="One model predicts the next product in three tokens. It learns from item co-occurrence during training and runs without a graph at inference.">
-  <meta property="og:title" content="MiniOneRec | Generative recommendation with semantic IDs">
-  <meta property="og:description" content="One model predicts the next product in three tokens. It learns from item co-occurrence during training and runs without a graph at inference.">
+  <title>MiniOneRec | State-aware GRPO for generative recommendation</title>
+  <meta name="description" content="When all 16 predictions miss, a teacher still ranks the alternatives. At inference, one model combines recent intent with longer-term interests.">
+  <meta property="og:title" content="MiniOneRec | State-aware GRPO for generative recommendation">
+  <meta property="og:description" content="When all 16 predictions miss, a teacher still ranks the alternatives. At inference, one model combines recent intent with longer-term interests.">
   <meta property="og:image" content="https://ambitionlszz.github.io/MiniOneRec/media/preview.png">
   <link rel="icon" href="media/mark.png">
+
   <link rel="stylesheet" href="page.css">
   <link rel="stylesheet" href="demo.css">
   <script>if(new URLSearchParams(location.search).get('lang')==='zh')document.documentElement.lang='zh-CN'</script>
   <script defer src="demo.js"></script>
   <script defer src="results.js"></script>
   <script defer src="page.js"></script>
+  <script defer src="motion.js"></script>
 </head>
 <body>
 <header>
   <div class="bar">
     <a class="brand" href="#overview"><img src="media/mark.png" alt="" width="34" height="34">MiniOneRec</a>
     <nav id="navigation"><a href="#overview"><span class="en">Overview</span><span class="zh">概览</span></a>
-      <a href="#demo"><span class="en">Decoding</span><span class="zh">解码演示</span></a>
-      <a href="#method"><span class="en">Method</span><span class="zh">方法</span></a>
-      <a href="#results"><span class="en">Results</span><span class="zh">主实验</span></a>
+      <a href="#framework"><span class="en">Framework</span><span class="zh">架构</span></a>
+      <a href="#demo"><span class="en">Rewards</span><span class="zh">状态奖励</span></a>
+      <a href="#method"><span class="en">Windows</span><span class="zh">双窗口</span></a>
+      <a href="#results"><span class="en">Results</span><span class="zh">实验</span></a>
       <a href="#detail"><span class="en">Ablations</span><span class="zh">消融</span></a>
       <a href="#resources"><span class="en">Resources</span><span class="zh">资料</span></a></nav>
     <div class="actions">
@@ -37,86 +40,86 @@
   <section id="overview">
     <div class="hero">
       <img class="art" src="media/cover.webp" alt="" fetchpriority="high">
+      <canvas id="flow" aria-hidden="true"></canvas>
       <div class="lead">
         <h1>Mini<em>One</em>Rec</h1>
-        <p class="subtitle"><span class="en">Generative recommendation with semantic IDs</span><span class="zh">基于语义 ID 的生成式推荐</span></p>
-        <p class="abstract"><span class="en">One model predicts the next product in three tokens. It learns from item co-occurrence during training and runs without a graph at inference.</span><span class="zh">用三个 token 预测下一件商品。训练时从协同行为中学习，推理时只需一个模型，无需在线查图。</span></p>
+        <p class="subtitle"><span class="en">State-aware GRPO for generative recommendation</span><span class="zh">状态感知 GRPO 与双窗口生成式推荐</span></p>
+        <p class="abstract"><span class="en">When all 16 predictions miss, a teacher still ranks the alternatives. At inference, one model combines recent intent with longer-term interests.</span><span class="zh">16 次采样都没命中，如何让模型继续学习？训练时用重复状态区分候选，推理时用同一份模型融合长期偏好与最近意图。</span></p>
         <div class="cta">
-          <a href="#demo"><span class="en">Explore decoding</span><span class="zh">查看解码过程</span> <svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg></a>
+          <a href="#demo"><span class="en">Explore rewards</span><span class="zh">查看状态奖励</span> <svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg></a>
           <button id="present"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M15.033 9.44a.647.647 0 0 1 0 1.12l-4.065 2.352a.645.645 0 0 1-.968-.56V7.648a.645.645 0 0 1 .967-.56z"/><path d="M12 17v4"/><path d="M8 21h8"/><rect x="2" y="3" width="20" height="14" rx="2"/></svg><span class="en">Present</span><span class="zh">演示模式</span></button>
         </div>
       </div>
     </div>
     <dl class="highlights wrap">
-      <div><dt><span class="en">Unique product IDs</span><span class="zh">唯一商品 ID</span></dt><dd>3,686</dd></div>
-      <div><dt><span class="en">NDCG@10</span><span class="zh">NDCG@10</span></dt><dd>0.10763</dd></div>
-      <div><dt><span class="en">NDCG@10 vs. single-task SFT</span><span class="zh">相较单任务 SFT 的 NDCG@10 提升</span></dt><dd>+6.65%</dd></div>
-      <div><dt><span class="en">Training seeds</span><span class="zh">训练种子</span></dt><dd>3</dd></div>
+      <div><dt><span class="en">Unique three-token IDs</span><span class="zh">三级 SID 一物一码</span></dt><dd>3,686</dd></div>
+      <div><dt><span class="en">Groups with a learning signal</span><span class="zh">策略项有效组占比</span></dt><dd>91.22%</dd></div>
+      <div><dt><span class="en">Validation NDCG@10 vs. parent</span><span class="zh">验证集 NDCG@10 总提升</span></dt><dd>+4.37%</dd></div>
+      <div><dt><span class="en">Dual-window NDCG@10</span><span class="zh">双窗口 NDCG@10</span></dt><dd>0.12360</dd></div>
     </dl>
+  </section>
+  <section id="framework" class="chapter">
+    <div class="wrap">
+      <div class="index">01 <i></i> <span class="en">Framework</span><span class="zh">架构</span></div>
+      <h2><span class="en">From product text to a recommendation</span><span class="zh">从商品文本到生成式推荐</span></h2>
+      <div class="figure-tools"><div class="selectors"><button aria-pressed="true" data-region="0"><span class="en">Overview</span><span class="zh">全图</span></button><button aria-pressed="false" data-region="1"><span class="en">Semantic IDs</span><span class="zh">语义编码</span></button><button aria-pressed="false" data-region="2"><span class="en">Alignment</span><span class="zh">监督对齐</span></button><button aria-pressed="false" data-region="3"><span class="en">Policy</span><span class="zh">策略优化</span></button></div>
+        <button class="tool zoom" title="Zoom" aria-label="Zoom"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m15 15 6 6"/><path d="m15 9 6-6"/><path d="M21 16v5h-5"/><path d="M21 8V3h-5"/><path d="M3 16v5h5"/><path d="m3 21 6-6"/><path d="M3 8V3h5"/><path d="M9 9 3 3"/></svg></button></div>
+      <figure>
+        <button class="source-art" aria-label="Zoom"><img src="media/framework.webp" alt="MiniOneRec RQ-VAE, SID alignment and GRPO"><span class="spot" hidden></span></button>
+        <figcaption>
+          <div aria-live="polite"><p ><span class="en">The original framework connects a three-token item index, supervised alignment and GRPO. This project changes how IDs are assigned and how the policy learns from misses.</span><span class="zh">原始框架串起商品编码、监督对齐与 GRPO。这里改动了两处：怎样分配唯一编码，以及采样全部未命中时如何给出有效反馈。</span></p><p hidden><span class="en">Qwen3-Embedding-4B and a three-level RQ-VAE encode the catalog. Matching final codes within each raw prefix raises distinct IDs from 3,675 to 3,686 without a fourth token.</span><span class="zh">Qwen3-Embedding-4B 编码文本，三级 RQ-VAE 量化。固定原始前两码，在桶内按残差距离做末码最小代价匹配。仍用三个 token，唯一编码由 3,675 个增至 3,686 个。</span></p><p hidden><span class="en">Qwen2.5-0.5B learns next-item prediction and title alignment. The parent then learns from 85% hard labels and 15% out-of-fold ItemCF targets.</span><span class="zh">Qwen2.5-0.5B 先学习下一件商品预测和标题对齐，再混合 85% 真实标签和 15% 折外 ItemCF 软标签，得到后续实验的强监督父模型。</span></p><p hidden><span class="en">The original diagram shows accuracy and rank rewards. The new policy samples 16 legal paths and uses a repeat-state teacher only when every sample misses.</span><span class="zh">原图右侧是准确率和排序奖励。本项目沿合法前缀树独立采样 16 次，命中组用二值反馈，全错组才启用重复状态教师。</span></p></div>
+          <small><a href="https://arxiv.org/pdf/2510.24431#page=5"><span class="en">Kong et al. · Fig. 2</span><span class="zh">MiniOneRec 技术报告 · 图 2</span> <svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg></a>
+          <a href="https://github.com/AkaliKong/MiniOneRec/blob/5f4f733cfda387f7f6f8f158db0d300eed9471c6/assets/minionerec_framework.png"><span class="en">Original image</span><span class="zh">原始图片</span></a></small>
+        </figcaption>
+      </figure>
+      <details class="earlier"><summary><span class="en">Three-token lookup · earlier single-window model</span><span class="zh">三级 SID 如何定位商品 · 早期单窗口模型</span><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary>
+        <div id="sid-example"></div>
+      </details>
+    </div>
   </section>
   <section id="demo" class="chapter">
     <div class="wrap">
-      <div class="index">01 <i></i> <span class="en">Decoding</span><span class="zh">解码演示</span></div>
-      <h2><span class="en">How do three tokens identify one product?</span><span class="zh">三个 token 如何定位一件商品？</span></h2>
-      <p class="intro"><span class="en">Given items 1, 2 and 3 in order, Qwen2.5-0.5B predicts the next product. Each token narrows the set of matching IDs. The top path starts with 3,686 products and ends with a box of pocket screws.</span><span class="zh">依次输入商品 1、2、3，Qwen2.5-0.5B 逐级生成语义 ID。每多一个 token，匹配该前缀的商品就更少。首选路径从 3,686 件商品收敛到一盒斜孔螺钉。</span></p>
+      <div class="index">02 <i></i> <span class="en">Rewards</span><span class="zh">状态奖励</span></div>
+      <h2><span class="en">What if all 16 predictions miss?</span><span class="zh">16 次采样全错，策略还能怎么学？</span></h2>
+      <p class="intro"><span class="en">Binary rewards give every miss the same score. On an all-miss group, a teacher scores transitions by item and consecutive repeat count (1, 2 or 3+). Groups with a hit keep their binary reward.</span><span class="zh">二值奖励给每个错误候选打 0 分，组内优势也全为 0。只在全错组里，教师根据商品和连续出现次数（1、2、3 次以上）估计转移概率。有命中的组继续用二值奖励。</span></p>
       <div id="demo-viz"></div>
-      <div class="sources"><a href="results/trace.json" download><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg> <span class="en">Source data</span><span class="zh">原始汇总数据</span></a><a href="https://github.com/Ambitionlszz/MiniOneRec/blob/main/reproduction/un_recommend.py"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m18 16 4-4-4-4"/><path d="m6 8-4 4 4 4"/><path d="m14.5 4-5 16"/></svg> <span class="en">Implementation</span><span class="zh">实现代码</span></a></div>
+      <div class="sources"><a href="results/rollout.csv" download><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg> <span class="en">Source data</span><span class="zh">原始汇总数据</span></a><a href="https://github.com/Ambitionlszz/MiniOneRec/blob/main/reproduction/un11_policy.py"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m18 16 4-4-4-4"/><path d="m6 8-4 4 4 4"/><path d="m14.5 4-5 16"/></svg> <span class="en">Implementation</span><span class="zh">实现代码</span></a></div>
     </div>
   </section>
   <section id="method" class="chapter">
     <div class="wrap">
-      <div class="index">02 <i></i> <span class="en">Method</span><span class="zh">方法</span></div>
-      <h2><span class="en">Teach the model what goes together</span><span class="zh">让模型学到商品之间的搭配关系</span></h2>
-      <p class="intro"><span class="en">Two products can have similar descriptions yet serve different needs. The index separates their identities, while a training-only teacher captures what shoppers choose together.</span><span class="zh">描述相似的商品，用途可能不同。语义索引保证每件商品都能被唯一定位，训练阶段的协同教师则把用户行为带来的搭配信息教给模型。</span></p>
-      <div class="steps">
-      <article>
-        <svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"/><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"/></svg>
-        <h3><a href="https://github.com/Ambitionlszz/MiniOneRec/blob/main/reproduction/unique_index.py"><span class="en">Unique IDs</span><span class="zh">唯一编码</span><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg></a></h3>
-        <p><span class="en">Qwen3-Embedding-4B encodes product text. A three-level RQ-VAE preserves the first two codes and assigns distinct final codes within each prefix. Unique IDs rise from 3,675 to 3,686.</span><span class="zh">用 Qwen3-Embedding-4B 编码商品文本，再做三级 RQ-VAE 量化。固定初始前两级编码，在同一前缀下联合分配末级码字，唯一 ID 数从 3,675 提升到 3,686。</span></p>
-      </article>
-      <article>
-        <svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="16" y="16" width="6" height="6" rx="1"/><rect x="2" y="16" width="6" height="6" rx="1"/><rect x="9" y="2" width="6" height="6" rx="1"/><path d="M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3"/><path d="M12 12V8"/></svg>
-        <h3><a href="https://github.com/Ambitionlszz/MiniOneRec/blob/main/reproduction/un02_teacher.py"><span class="en">ItemCF supervision</span><span class="zh">协同软标签</span><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg></a></h3>
-        <p><span class="en">Split users into five folds. For each user, build the ItemCF graph from the other four. Mix 85% observed-item supervision with 15% from up to eight neighbors.</span><span class="zh">按用户分五折，每条样本只使用其余四折构建的 ItemCF 图。真实商品占监督信号的 85%，最多八个近邻贡献其余 15%。</span></p>
-      </article>
-      <article>
-        <svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect width="8" height="8" x="3" y="3" rx="2"/><path d="M7 11v4a2 2 0 0 0 2 2h4"/><rect width="8" height="8" x="13" y="13" rx="2"/></svg>
-        <h3><a href="https://github.com/Ambitionlszz/MiniOneRec/blob/main/reproduction/un02.py"><span class="en">Legal paths</span><span class="zh">合法路径训练</span><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg></a></h3>
-        <p><span class="en">SFT aligns product titles and IDs. GRPO samples 16 valid paths and rewards exact matches. Inference uses the same prefix tree with a beam width of 50.</span><span class="zh">SFT 对齐商品标题与 ID，GRPO 从合法路径中采样 16 次，以完整商品命中作为奖励。推理时沿同一棵前缀树做宽度为 50 的束搜索。</span></p>
-      </article>
-    </div>
-
+      <div class="index">03 <i></i> <span class="en">Windows</span><span class="zh">双窗口</span></div>
+      <h2><span class="en">Two histories, one shared beam</span><span class="zh">两段历史，共用一个 Beam</span></h2>
+      <p class="intro"><span class="en">The same Qwen2.5-0.5B reads the full input and its last two items. At each SID level it averages the two cumulative path probabilities, then keeps the 50 highest-scoring valid prefixes.</span><span class="zh">同一个 Qwen2.5-0.5B 分别读取完整输入与最后两件商品。每生成一级 SID，先对两路的累计路径概率取算术平均，再从同一个候选池保留得分最高的 50 条合法前缀。</span></p>
+      <div id="windows"></div>
+      <div class="sources"><a href="results/valid.csv" download><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg> <span class="en">Source data</span><span class="zh">原始汇总数据</span></a><a href="https://github.com/Ambitionlszz/MiniOneRec/blob/main/reproduction/un12.py"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m18 16 4-4-4-4"/><path d="m6 8-4 4 4 4"/><path d="m14.5 4-5 16"/></svg> <span class="en">Implementation</span><span class="zh">实现代码</span></a></div>
     </div>
   </section>
   <section id="results" class="chapter">
     <div class="wrap">
-      <div class="index">03 <i></i> <span class="en">Results</span><span class="zh">主实验</span></div>
-      <h2><span class="en">A 6.65% lift over single-task SFT</span><span class="zh">相较单任务 SFT，NDCG@10 提升 6.65%</span></h2>
-      <p class="intro"><span class="en">On Amazon Industrial & Scientific, the full recipe moves NDCG@10 from 0.10092 to 0.10763. All seven runs use the same index and the same graph-free decoder.</span><span class="zh">在 Amazon 工业与科学用品数据上，完整方案将 NDCG@10 从 0.10092 提升至 0.10763。七组方案共用同一索引，推理时均不查协同图。</span></p>
-      <div id="benchmark" class="plot"></div>
-    <p class="caption"><span class="en">4,533 test requests from 1,987 users. Mean of seeds 42, 2024 and 3407. Checkpoints selected by validation NDCG@10.</span><span class="zh">测试集含 1,987 位用户的 4,533 次请求，取种子 42、2024、3407 的均值。按验证集 NDCG@10 选择检查点。</span></p>
-    <details>
-      <summary><span class="en">Earlier experiment: ranking semantic IDs</span><span class="zh">早期实验：按语义 ID 评测 GRPO</span><span aria-hidden="true">+</span></summary>
-      <p><span class="en">Before the unique-ID export, the seed-42 run scored semantic IDs rather than products. GRPO raised HR@10 from 0.12817 to 0.13611 and NDCG@10 from 0.08517 to 0.09131. The comparison above uses unique product IDs and averages three seeds.</span><span class="zh">早期实验采用原始语义索引，固定种子 42，按 SID 评测。相较 SFT，GRPO 将 HR@10 从 0.12817 提升到 0.13611，NDCG@10 从 0.08517 提升到 0.09131。上图采用一物一码的新索引，按商品评测并取三个种子的均值。</span> <a href="results/sid.csv">sid.csv</a></p>
-    </details>
-    <details><summary><span class="en">A separate serving option</span><span class="zh">另一种推理方案</span><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary><p><span class="en">When an online graph is available, a directed prior can guide the beam before pruning. With the single-task model this reaches 0.11358 NDCG@10 and 0.15045 HR@10.</span><span class="zh">如果允许推理时查图，可在束搜索剪枝前加入有向转移先验。单任务模型配合该方案，NDCG@10 达到 0.11358，HR@10 达到 0.15045。</span> <a href="results/guided.csv">guided.csv</a></p></details>
-      <div class="sources"><a href="results/industrial.csv" download><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg> <span class="en">Source data</span><span class="zh">原始汇总数据</span></a><a href="https://github.com/Ambitionlszz/MiniOneRec/blob/main/reproduction/un_scorecard.py"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m18 16 4-4-4-4"/><path d="m6 8-4 4 4 4"/><path d="m14.5 4-5 16"/></svg> <span class="en">Implementation</span><span class="zh">实现代码</span></a></div>
+      <div class="index">04 <i></i> <span class="en">Results</span><span class="zh">实验</span></div>
+      <h2><span class="en">Training and decoding contribute distinct gains</span><span class="zh">训练与解码分别带来了多少提升？</span></h2>
+      <p class="intro"><span class="en">With full history, state-aware GRPO lifts validation NDCG@10 from 0.11843 to 0.12170. Adding the two-item window raises it to 0.12360. Together they improve on the supervised parent by 4.37%.</span><span class="zh">单窗口下，状态奖励方案把验证集 NDCG@10 从 0.11843 提升至 0.12170。固定这份权重，再加入最近两件商品的窗口，达到 0.12360。两步合计比强监督父模型提升 4.37%。</span></p>
+      <div id="filters"></div><div id="benchmark" class="plot"></div>
+    <p class="caption"><span class="en">Amazon Industrial & Scientific validation · 4,532 requests, 2,011 users. The combined lift is +4.68%, +4.58% and +3.86% across seeds 42, 2024 and 3407.</span><span class="zh">Amazon Industrial & Scientific 验证集，4,532 条请求、2,011 位用户。种子 42、2024、3407 的完整方案相对父模型分别提升 4.68%、4.58%、3.86%。</span></p>
+    <details><summary><span class="en">How the eight runs were matched</span><span class="zh">八组方案如何对齐</span><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary><p><span class="en">A is the frozen multi-task SFT and ItemCF soft-label parent. Each of the seven other recipes updates only the last six layers for 284 steps on the same 36,259 requests. Validation checkpoints: 0, 36, 142 and 284. All three D runs select step 284.</span><span class="zh">A 是经过多任务 SFT 和 ItemCF 软标签监督的冻结父模型。其余七组从同种子的 A 出发，仅更新最后六层，同样的 36,259 条训练请求各跑一轮，共 284 步。按验证集从 0、36、142、284 步选点，D 的三个种子都选中了 284 步。</span> <a href="results/valid.csv">valid.csv</a></p></details>
+
     </div>
   </section>
   <section id="detail" class="chapter">
     <div class="wrap">
-      <div class="index">04 <i></i> <span class="en">Ablations</span><span class="zh">消融</span></div>
-      <h2><span class="en">Where does the gain come from?</span><span class="zh">增益主要来自哪里？</span></h2>
-      <p class="intro"><span class="en">With GRPO held fixed, adding soft labels improves NDCG@10 in all three seeds. Adding GRPO to a model that already uses soft labels makes a smaller difference.</span><span class="zh">固定 GRPO 后，加入软标签让三个种子的 NDCG@10 都提高了。已有软标签时再加入 GRPO，增益则相对较小。</span></p>
-      <div id="ablation" class="plot"></div><p class="caption"><span class="en">Full model minus each alternative, in absolute NDCG@10. Intervals are 95% paired estimates from 10,000 user-level bootstrap samples.</span><span class="zh">图中为完整方案减去各对照组的 NDCG@10 绝对差。95% 区间来自按用户配对的 10,000 次自助重采样。</span></p>
-      <div class="sources"><a href="results/paired.csv" download><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg> <span class="en">Source data</span><span class="zh">原始汇总数据</span></a><a href="https://github.com/Ambitionlszz/MiniOneRec/blob/main/reproduction/un02_eval.py"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m18 16 4-4-4-4"/><path d="m6 8-4 4 4 4"/><path d="m14.5 4-5 16"/></svg> <span class="en">Implementation</span><span class="zh">实现代码</span></a></div>
+      <div class="index">05 <i></i> <span class="en">Ablations</span><span class="zh">消融</span></div>
+      <h2><span class="en">Isolate the reward from the decoder</span><span class="zh">固定解码窗口，单独看状态奖励</span></h2>
+      <p class="intro"><span class="en">With both windows fixed, the state reward improves NDCG@10 by 1.98% over binary GRPO with the same anchor. Removing the policy gradient gives a second comparison: +2.49% for the full method.</span><span class="zh">固定双窗口、监督锚点和 KL 系数后，用状态反馈替换普通二值奖励，NDCG@10 相对提升 1.98%。对照移除策略梯度的版本，完整方案提升 2.49%。</span></p>
+      <div id="ablation" class="plot"></div><p class="caption"><span class="en">Dual-window state GRPO minus each control. The first two controls use full history only; the other four use identical dual-window decoding. 95% intervals from 10,000 paired user bootstrap samples.</span><span class="zh">各点为完整方案减去对应对照的 NDCG@10 绝对差。前两项对照只用单窗口，后四项使用相同的双窗口解码。区间来自按用户配对的 10,000 次自助重采样。</span></p>
+      <div class="sources"><a href="results/contrasts.csv" download><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg> <span class="en">Source data</span><span class="zh">原始汇总数据</span></a><a href="https://github.com/Ambitionlszz/MiniOneRec/blob/main/reproduction/un11_teacher.py"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m18 16 4-4-4-4"/><path d="m6 8-4 4 4 4"/><path d="m14.5 4-5 16"/></svg> <span class="en">Implementation</span><span class="zh">实现代码</span></a></div>
     </div>
   </section>
   <section id="resources" class="chapter">
     <div class="wrap">
-      <div class="index">05 <i></i> <span class="en">Resources</span><span class="zh">资料</span></div>
+      <div class="index">06 <i></i> <span class="en">Resources</span><span class="zh">资料</span></div>
       <h2><span class="en">Code and references</span><span class="zh">代码与资料</span></h2>
-      <p class="intro"><span class="en">This implementation extends MiniOneRec by Kong et al. with unique semantic IDs, out-of-fold ItemCF targets and controlled comparisons of post-training methods.</span><span class="zh">基于 Kong 等人的 MiniOneRec 扩展，重点实现唯一语义 ID、按用户分折的协同监督与后训练对照实验。</span></p>
+      <p class="intro"><span class="en">Built on MiniOneRec by Kong et al. The extensions cover collision-free semantic IDs, state feedback for all-miss groups and shared-beam decoding across two windows.</span><span class="zh">基于 Kong 等人的 MiniOneRec，项目改动聚焦三级 SID 零碰撞、全错组状态奖励和双窗口共享束搜索。</span></p>
       <div class="links">
         <a href="https://github.com/Ambitionlszz/MiniOneRec"><svg aria-hidden="true" class="icon" fill="currentColor" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><path d="M12 1C5.923 1 1 5.923 1 12c0 4.867 3.149 8.979 7.521 10.436.55.096.756-.233.756-.522 0-.262-.013-1.128-.013-2.049-2.764.509-3.479-.674-3.699-1.292-.124-.317-.66-1.293-1.127-1.554-.385-.207-.936-.715-.014-.729.866-.014 1.485.797 1.691 1.128.99 1.663 2.571 1.196 3.204.907.096-.715.385-1.196.701-1.471-2.448-.275-5.005-1.224-5.005-5.432 0-1.196.426-2.186 1.128-2.956-.111-.275-.496-1.402.11-2.915 0 0 .921-.288 3.024 1.128a10.193 10.193 0 0 1 2.75-.371c.936 0 1.871.123 2.75.371 2.104-1.43 3.025-1.128 3.025-1.128.605 1.513.221 2.64.111 2.915.701.77 1.127 1.747 1.127 2.956 0 4.222-2.571 5.157-5.019 5.432.399.344.743 1.004.743 2.035 0 1.471-.014 2.654-.014 3.025 0 .289.206.632.756.522C19.851 20.979 23 16.854 23 12c0-6.077-4.922-11-11-11Z"/></svg><span class="en">Project repository</span><span class="zh">项目仓库</span><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg></a>
         <a href="https://github.com/Ambitionlszz/MiniOneRec/blob/main/docs/reproduction.md"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v16"/><path d="M20.001 19A2 2 0 0022 17V5a2 2 0 00-1.999-2L16 3.002A5 5 0 0012 5a5 5 0 00-4-2H4a2 2 0 00-2 2v12a2 2 0 001.999 2H8a5 5 0 014 2 5 5 0 014-2z"/></svg><span class="en">Reproduction guide</span><span class="zh">复现指南</span><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg></a>
@@ -136,5 +139,6 @@
 <div class="deck" hidden>
  <button class="tool" id="prev" aria-label="Previous" title="Previous"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg></button><output id="number"></output><button class="tool" id="next" aria-label="Next" title="Next"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></button><button class="tool" id="close" aria-label="End presentation" title="End presentation"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
 </div>
+<dialog id="lightbox" aria-label="MiniOneRec"><form method="dialog"><button type="button" class="tool zoom-toggle" title="Zoom"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" x2="16.65" y1="21" y2="16.65"/><line x1="11" x2="11" y1="8" y2="14"/><line x1="8" x2="14" y1="11" y2="11"/></svg><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" x2="16.65" y1="21" y2="16.65"/><line x1="8" x2="14" y1="11" y2="11"/></svg></button><button class="tool dismiss" title="Close"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></form><div class="scroll-art"><img alt="MiniOneRec" src="media/framework.webp"></div></dialog>
 </body>
 </html>

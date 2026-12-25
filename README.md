@@ -1,14 +1,26 @@
-# MiniOneRec | Generative recommendation with unique semantic IDs
+# MiniOneRec | State-aware GRPO and dual-window decoding
 
 [Interactive project page](https://ambitionlszz.github.io/MiniOneRec/) · [中文项目主页](https://ambitionlszz.github.io/MiniOneRec/?lang=zh)
 
-A single Qwen2.5-0.5B model recommends the next item by generating three tokens. Each valid sequence points to exactly one product. The model learns from item co-occurrence during training, so the main serving path needs **no graph lookup or reranker**.
+A Qwen2.5-0.5B model recommends the next item in three tokens. A training-only teacher gives the policy feedback when all 16 samples miss. At inference, the same model reads both the full input and its last two items, then combines cumulative prefix probabilities in one shared beam of 50.
 
-On Amazon Industrial & Scientific, the full model reaches **0.10763 NDCG@10**, a **6.65%** lift over single-task supervised fine-tuning across three seeds. Among the legal-branch ablations, collaborative soft labels deliver the largest gain.
+**Industrial validation: +4.37% NDCG@10 over the supervised parent** across three seeds. The improvements come from two steps:
+
+| Experiment | HR@10 | NDCG@10 | HR@50 |
+|:--|--:|--:|--:|
+| Supervised parent, full input | 0.15203 | 0.11843 | 0.23154 |
+| State-aware GRPO, full input | 0.15549 | 0.12170 | 0.23500 |
+| **State-aware GRPO, dual window** | **0.15865** | **0.12360** | **0.23934** |
+
+On the same 4,532 requests from 2,011 users, comparing at fixed dual-window decoding isolates the reward: **+1.98% NDCG@10** over binary GRPO with the same supervised anchor and KL coefficient. Holding out the policy gradient instead gives a +2.49% contrast. [All 24 combinations, three seeds](docs/results/valid.csv) · [Paired intervals](docs/results/contrasts.csv)
+
+- [State teacher](reproduction/un11_teacher.py): five user folds, item transitions conditioned on consecutive repeats (1, 2, 3+).
+- [Policy objective](reproduction/un11_policy.py): binary feedback on groups with a hit, relative teacher support on all-miss groups. The share of training groups with nonzero advantages rises from 44.09% to 91.22% on matched samples.
+- [Shared beam](reproduction/un12.py): average cumulative probabilities across views before pruning, without an online teacher. The full validation pass takes 15.96 s with both windows and 9.56 s with one.
 
 [Reproduce the experiments](docs/reproduction.md) · [Inspect the results](docs/results/) · [Run inference](reproduction/un_recommend.py)
 
-## One recommendation, token by token
+## Earlier single-window experiment: one recommendation, token by token
 
 ![For history 1, 2, 3, the top result follows a_209, b_106, c_176. The matching catalog narrows from 3,686 items to 35, 3 and finally one.](docs/figures/decoding.png)
 
@@ -20,7 +32,7 @@ The figure follows the winning path from a [CPU inference run](docs/results/trac
 2. **Collaborative training targets.** The [ItemCF teacher](reproduction/un02_teacher.py) splits users into five folds. For each training example it builds a target distribution from the other four folds, weighting recent interactions more heavily. Up to eight neighbors contribute 15% of the supervision; the observed item supplies the rest.
 3. **Catalog-constrained generation.** [Training and decoding](reproduction/unique_data.py) share a prefix tree. The [post-training loop](reproduction/un02.py) samples 16 legal paths per request for GRPO and rewards an exact item match. At inference, one model searches the tree with beam width 50.
 
-## What improves ranking?
+## Single-window test results (UN01 and UN02)
 
 Amazon Industrial & Scientific, 2016-10 to 2018-11. The historical test split contains **4,533 requests from 1,987 users**. Each row averages seeds 42, 2024 and 3407; checkpoints are selected on validation NDCG@10. All rows use the same index and graph-free decoder.
 

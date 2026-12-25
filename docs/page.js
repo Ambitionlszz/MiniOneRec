@@ -8,10 +8,11 @@
   const chartIcon = '<svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>';
   const tableIcon = '<svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h18"/><path d="M9 3v18"/><rect x="3" y="3" width="18" height="18" rx="2"/></svg>';
 
-  function plot(host, rows, interval) {
+  function plot(host, data, interval) {
     let metric = interval ? 0 : Number(mini);
     let table = false;
     function render() {
+      const rows = data();
       const headers = interval ? ['Δ NDCG@10', t('Lower 95%', '下界 95%'), t('Upper 95%', '上界 95%')] : scores.metrics;
       const title = table ? t('Chart','图表') : t('Table','表格');
       const values = rows.map(r => r.values[metric]);
@@ -21,8 +22,7 @@
         ? '<strong>'+ (interval ? t('NDCG@10 difference','NDCG@10 差值') : t('All metrics','所有指标')) + '</strong>'
         : '<div class="selectors">'+headers.map((h,m) =>
             '<button data-metric="'+m+'" aria-pressed="'+(m===metric)+'">'+h+'</button>').join('')+'</div>';
-      const label = id => interval && id === 'teacher' ? t('Without GRPO','去掉 GRPO')
-        : interval && id === 'legal_pg' ? t('Without soft labels','去掉软标签') : name(id);
+      const label = name;
       const head = interval ? t('Compared with','对照组') : t('Method','方法');
       host.innerHTML = '<div class="switches">'+controls+'<button class="view" title="'+title+'" aria-label="'+title+'">'+
         (table ? chartIcon : tableIcon)+'<span>'+title+'</span></button></div><div class="plot-area" aria-live="polite"></div>';
@@ -58,11 +58,35 @@
       render();
       host.querySelector(view?'.view':'[aria-pressed=true]').focus({preventScroll:true});
     });
+    if (!interval) $('#filters').addEventListener('refresh',render);
     window.addEventListener('project-language', render);
     render();
   }
-  plot($('#benchmark'), scores.rows, false);
-  plot($('#ablation'), mini ? scores.detail.slice().reverse() : scores.detail, mini);
+  const filters = $('#filters');
+  let view='last2', seed='mean';
+  function buildFilters() {
+    filters.innerHTML = '<label>'+t('History','输入窗口')+
+      '<select id="historyView"><option value="full">'+t('Full only','单窗口')+'</option><option value="last2">'+
+      t('Full + last two','完整 + 最近两件')+'</option><option value="last1">'+t('Full + last item','完整 + 最近一件')+
+      '</option></select></label><label>'+t('Seed','种子')+'<select id="seed"><option value="mean">'+t('Mean','平均')+
+      '</option>'+scores.seeds.map(id=>'<option>'+id+'</option>').join('')+'</select></label>';
+    $('#historyView').value=view;
+    $('#seed').value=seed;
+  }
+  buildFilters();
+  window.addEventListener('project-language',buildFilters);
+  filters.addEventListener('change', () => {
+    view=$('#historyView').value;
+    seed=$('#seed').value;
+    filters.dispatchEvent(new Event('refresh'));
+  });
+  plot($('#benchmark'), () => ['A','B','S','W','C','P','E','D'].map(id => {
+    const runs=scores.scores[id+'.'+view];
+    const values=seed==='mean' ? [0,1,2].map(j=>runs.reduce((sum,r)=>sum+r[j],0)/runs.length)
+      : runs[scores.seeds.indexOf(Number(seed))];
+    return {id,values};
+  }),false);
+  plot($('#ablation'), () => scores.detail, true);
 
   const sections = [...document.querySelectorAll('main section')];
   const links = [...document.querySelectorAll('nav a')];
@@ -108,8 +132,18 @@
     });
   }
   function slide(index) {
+    const previous = current;
     current = Math.max(0, Math.min(index,sections.length-1));
     sections.forEach((s,i) => s.hidden = i !== current);
+    const active = sections[current];
+    const direction = Math.sign(current-previous) || 1;
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      active.getAnimations().forEach(a => a.cancel());
+      active.animate([
+        {opacity:.15, transform:'translateX('+(direction*48)+'px)', clipPath:direction>0?'inset(0 88% 0 0)':'inset(0 0 0 88%)'},
+        {opacity:1, transform:'translateX(0)',clipPath:'inset(0)'}
+      ], {duration:520, easing:'cubic-bezier(.16,.8,.2,1)'});
+    }
     $('#prev').disabled = !current;
     $('#next').disabled = current === sections.length-1;
     $('#number').textContent = (current+1)+' / '+sections.length;
@@ -141,6 +175,7 @@
     }
   });
   window.addEventListener('keydown', e => {
+    if ($('#lightbox').open) return;
     if (e.key === 'Escape') {
       if (menu.getAttribute('aria-expanded') === 'true') setMenu(false);
       else if (!deck.hidden) end();
@@ -149,6 +184,16 @@
     if (deck.hidden || e.target.matches('input,select,textarea') || e.altKey || e.ctrlKey || e.metaKey) return;
     if (e.key === 'ArrowRight') slide(current+1);
     if (e.key === 'ArrowLeft') slide(current-1);
+  });
+  let swipe;
+  document.querySelector('main').addEventListener('touchstart', e=>{
+    swipe = deck.hidden || e.touches.length!==1 || e.target.closest('button,a,.plot-area,select,input') ? null : e.touches[0];
+  },{passive:true});
+  document.querySelector('main').addEventListener('touchend', e=>{
+    if(!swipe || deck.hidden) return;
+    const dx=e.changedTouches[0].clientX-swipe.clientX, dy=e.changedTouches[0].clientY-swipe.clientY;
+    if (Math.abs(dx)>65 && Math.abs(dx)>2*Math.abs(dy)) slide(current-Math.sign(dx));
+    swipe=null;
   });
   window.addEventListener('scroll', updateNav, {passive:true});
   window.addEventListener('resize', updateNav);

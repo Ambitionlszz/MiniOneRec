@@ -31,6 +31,18 @@ CUDA_VISIBLE_DEVICES='' HF_HUB_OFFLINE=1 python -B -m unittest discover -s repro
 CUDA_VISIBLE_DEVICES='' HF_HUB_OFFLINE=1 python -B -m unittest reproduction.test_collaborative_signals reproduction.test_semantic_initialization reproduction.test_sid_generation
 ```
 
+## State-aware GRPO and dual-window checks (UN11 and UN12)
+
+Run the CPU checks for the state teacher, policy objective and shared-beam decoder:
+
+```bash
+python -m unittest discover -s reproduction/tests -p 'test_un11*.py'
+```
+
+The [validation scores](results/valid.csv) cover eight recipes and three input views. Start with the UN02 soft-label parent for the matching seed. Each updated recipe trains the last six layers for one epoch over 36,259 requests, batch 128, evaluating at steps 0, 36, 142 and 284. The released extension modules expose the teacher, objectives and decoder; the foreground jobs below cover the earlier UN01 through UN07 series.
+
+The full window takes up to ten events. The second window takes a suffix of one or two, preserving repeats. The decoder tracks each view's cumulative log probability separately; log-sum-exp ranks prefixes by the equal-weight mixture. The constant divisor is common to every prefix. See [decoder](../reproduction/un12.py) and [group objective](../reproduction/un11_policy.py).
+
 ## Inputs
 
 Obtain the processed Industrial category from the
