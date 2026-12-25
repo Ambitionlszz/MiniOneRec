@@ -1,5 +1,7 @@
 # MiniOneRec | Generative recommendation with unique semantic IDs
 
+[Interactive project page](https://ambitionlszz.github.io/MiniOneRec/) · [中文项目主页](https://ambitionlszz.github.io/MiniOneRec/?lang=zh)
+
 A single Qwen2.5-0.5B model recommends the next item by generating three tokens. Each valid sequence points to exactly one product. The model learns from item co-occurrence during training, so the main serving path needs **no graph lookup or reranker**.
 
 On Amazon Industrial & Scientific, the full model reaches **0.10763 NDCG@10**, a **6.65%** lift over single-task supervised fine-tuning across three seeds. Among the legal-branch ablations, collaborative soft labels deliver the largest gain.
