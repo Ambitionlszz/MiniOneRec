@@ -28,12 +28,12 @@
     <a class="brand" href="#overview"><img src="media/mark.png" alt="" width="34" height="34">MiniOneRec</a>
     <nav id="navigation">
       <a href="#overview"><span class="en">Overview</span><span class="zh">概览</span></a>
+      <a href="#framework"><span class="en">Framework</span><span class="zh">架构原图</span></a>
       <a href="#identity"><span class="en">Encoding</span><span class="zh">商品编码</span></a>
       <a href="#demo"><span class="en">Rewards</span><span class="zh">状态奖励</span></a>
       <a href="#method"><span class="en">Decoding</span><span class="zh">双窗口</span></a>
       <a href="#results"><span class="en">Results</span><span class="zh">主实验</span></a>
       <a href="#detail"><span class="en">Ablations</span><span class="zh">消融</span></a>
-      <a href="#framework"><span class="en">Framework</span><span class="zh">论文架构</span></a>
       <a href="#resources"><span class="en">Resources</span><span class="zh">资料</span></a>
     </nav>
     <div class="actions">
@@ -54,7 +54,7 @@
         <p class="subtitle"><span class="en">Predicting the next product in three tokens</span><span class="zh">用三个 token，预测下一件商品</span></p>
         <p class="abstract"><span class="en">Qwen reads a shopping history like a sentence. Each product has its own three-token code, and even a batch of wrong guesses can teach the model what comes next.</span><span class="zh">把购物记录当作一句话，让 Qwen 续写下一件商品的编码。即使 16 次采样全部落空，模型也能从候选之间的差异中学习。</span></p>
         <div class="cta">
-          <a href="#identity"><span class="en">Explore the method</span><span class="zh">看商品如何编码</span><svg aria-hidden="true" class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg></a>
+          <a href="#framework"><span class="en">See the framework</span><span class="zh">查看架构原图</span><svg aria-hidden="true" class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg></a>
           <button id="present"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M15.033 9.44a.647.647 0 0 1 0 1.12l-4.065 2.352a.645.645 0 0 1-.968-.56V7.648a.645.645 0 0 1 .967-.56z"/><path d="M12 17v4"/><path d="M8 21h8"/><rect x="2" y="3" width="20" height="14" rx="2"/></svg><span class="en">Present</span><span class="zh">演示模式</span></button>
         </div>
       </div>
@@ -66,9 +66,26 @@
       <a href="#results"><strong>+4.37%</strong><span><span class="en">Validation NDCG@10 vs. parent</span><span class="zh">相对强监督基线的验证集 NDCG@10 提升</span><svg aria-hidden="true" class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg></span></a>
     </div>
   </section>
+  <section id="framework" class="chapter">
+    <div class="wrap">
+      <div class="index">01 <i></i> <span class="en">Framework</span><span class="zh">架构原图</span></div>
+      <h2><span class="en">The original MiniOneRec framework</span><span class="zh">MiniOneRec <span class="figure-name">技术报告原图</span></span></h2>
+      <div class="figure-tools"><div class="selectors"><button aria-pressed="true" data-region="0"><span class="en">Overview</span><span class="zh">全图</span></button><button aria-pressed="false" data-region="1"><span class="en">Semantic IDs</span><span class="zh">语义编码</span></button><button aria-pressed="false" data-region="2"><span class="en">Alignment</span><span class="zh">监督对齐</span></button><button aria-pressed="false" data-region="3"><span class="en">Policy</span><span class="zh">策略优化</span></button></div>
+        <button class="tool zoom" title="Zoom" aria-label="Zoom"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m15 15 6 6"/><path d="m15 9 6-6"/><path d="M21 16v5h-5"/><path d="M21 8V3h-5"/><path d="M3 16v5h5"/><path d="m3 21 6-6"/><path d="M3 8V3h5"/><path d="M9 9 3 3"/></svg></button></div>
+      <figure>
+        <button class="source-art" aria-label="Zoom"><img src="media/framework.webp" decoding="async" width="2020" height="1092" alt="MiniOneRec RQ-VAE, SID alignment and GRPO"><span class="spot" hidden></span></button>
+        <figcaption>
+          <div aria-live="polite"><p><span class="en">The report shows how product text becomes a semantic ID and how the model learns to predict it. This project changes three steps: code assignment, rewards when every sample misses, and decoding with two history windows.</span><span class="zh">原图左侧把商品描述编码为语义 ID，右侧用奖励引导模型预测下一件商品。沿着这条流程，下面分别看三处改动：末码去重、全错组状态奖励和双窗口解码。</span></p><p hidden><span class="en">Qwen3-Embedding-4B and a three-level RQ-VAE encode the catalog. Matching final codes within each raw prefix raises distinct IDs from 3,675 to 3,686 without a fourth token.</span><span class="zh">Qwen3-Embedding-4B 编码文本，三级 RQ-VAE 量化。固定原始前两码，在桶内按残差距离做末码最小代价匹配。仍用三个 token，唯一编码由 3,675 个增至 3,686 个。</span></p><p hidden><span class="en">Qwen2.5-0.5B learns next-item prediction and title alignment. The parent then learns from 85% hard labels and 15% out-of-fold ItemCF targets.</span><span class="zh">Qwen2.5-0.5B 先学习下一件商品预测和标题对齐，再混合 85% 真实标签和 15% 折外 ItemCF 软标签，得到后续实验的强监督父模型。</span></p><p hidden><span class="en">The original diagram shows accuracy and rank rewards. The new policy samples 16 legal paths and uses a repeat-state teacher only when every sample misses.</span><span class="zh">原图右侧是准确率和排序奖励。本项目沿合法前缀树独立采样 16 次，命中组用二值反馈，全错组才启用重复状态教师。</span></p></div>
+          <small><a href="https://arxiv.org/pdf/2510.24431#page=5"><span class="en">Kong et al. · Fig. 2</span><span class="zh">MiniOneRec 技术报告 · 图 2</span> <svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg></a>
+          <a id="full-figure" href="media/framework-original.png" target="_blank" rel="noopener"><span class="en">Full resolution · PNG</span><span class="zh">高清原图 · PNG</span></a></small>
+        </figcaption>
+      </figure>
+
+    </div>
+  </section>
   <section id="identity" class="chapter">
     <div class="wrap">
-      <div class="index">01 <i></i> <span class="en">Encoding</span><span class="zh">商品编码</span></div>
+      <div class="index">02 <i></i> <span class="en">Encoding</span><span class="zh">商品编码</span></div>
       <h2><span class="en">Two products, one code. Which one did we predict?</span><span class="zh">两个商品共用一个编码，模型究竟猜中了谁？</span></h2>
       <p class="intro"><span class="en">A text encoder and a three-level quantizer turn product descriptions into semantic IDs. Two AcuRite listings once shared all three tokens. Reassigning the final token separates them without adding a fourth.</span><span class="zh">先把标题和描述转成向量，再用三级残差量化生成语义 ID。下面这两条同名温湿度计记录，过去连第三个 token 都相同。保留前两级的语义关系，重新分配末码，就能用原来的长度区分它们。</span></p>
       <div id="sid-story"></div>
@@ -79,7 +96,7 @@
   </section>
   <section id="demo" class="chapter">
     <div class="wrap">
-      <div class="index">02 <i></i> <span class="en">Rewards</span><span class="zh">状态奖励</span></div>
+      <div class="index">03 <i></i> <span class="en">Rewards</span><span class="zh">状态奖励</span></div>
       <h2><span class="en">What can 16 wrong guesses teach a model?</span><span class="zh">16 次全错，模型还能学到什么？</span></h2>
       <p class="intro"><span class="en">GRPO learns by comparing guesses. If every candidate earns zero, that comparison disappears. Only on these misses, a teacher scores what people tend to choose next, accounting for repeated items.</span><span class="zh">GRPO 靠组内比较来学习。16 个候选全打零分，就分不出优劣。只在这时，引入一个从其他用户记录里学习转移规律的教师，按商品连续出现的次数给候选打分。</span></p>
       <div id="demo-viz"></div>
@@ -88,7 +105,7 @@
   </section>
   <section id="method" class="chapter">
     <div class="wrap">
-      <div class="index">03 <i></i> <span class="en">Decoding</span><span class="zh">双窗口</span></div>
+      <div class="index">04 <i></i> <span class="en">Decoding</span><span class="zh">双窗口</span></div>
       <h2><span class="en">A drill, a battery. What comes next?</span><span class="zh">刚买了电钻和电池，下一件是什么？</span></h2>
       <p class="intro"><span class="en">The full history captures long-term preferences. The last two purchases point to a task in progress. One model reads both, averages the probability of each path so far, then keeps the 50 best valid prefixes.</span><span class="zh">完整历史刻画长期偏好，最近两件商品则提示眼下的需求。同一份 Qwen 权重分别读取两段历史，对每条路径的累计概率取平均，再从同一个候选池中留下 50 条合法前缀。</span></p>
       <div id="beam-story"></div>
@@ -97,7 +114,7 @@
   </section>
   <section id="results" class="chapter">
     <div class="wrap">
-      <div class="index">04 <i></i> <span class="en">Results</span><span class="zh">主实验</span></div>
+      <div class="index">05 <i></i> <span class="en">Results</span><span class="zh">主实验</span></div>
       <h2><span class="en">Two changes lift ranking quality by 4.37%</span><span class="zh">两步改进，验证集 NDCG@10 提升 4.37%</span></h2>
       <p class="intro"><span class="en">Start with the same supervised model. First change training, then hold the weights fixed and add a second history window. All three seeds improve: 4.68%, 4.58% and 3.86%.</span><span class="zh">先固定单窗口解码，比较训练方案；再固定训练好的权重，只增加一个短窗口。三个随机种子的总提升分别为 4.68%、4.58%、3.86%。</span></p>
       <div class="steps-up">
@@ -114,28 +131,11 @@
   </section>
   <section id="detail" class="chapter">
     <div class="wrap">
-      <div class="index">05 <i></i> <span class="en">Ablations</span><span class="zh">消融</span></div>
+      <div class="index">06 <i></i> <span class="en">Ablations</span><span class="zh">消融</span></div>
       <h2><span class="en">The state reward adds 1.98% with decoding fixed</span><span class="zh">固定解码方式，状态奖励仍带来 1.98% 增益</span></h2>
       <p class="intro"><span class="en">Both models share the same supervised anchor, KL weight and dual-window decoder. Replacing binary feedback in all-miss groups lifts NDCG@10 in every seed. The full policy also beats the no-policy-gradient control by 2.49%.</span><span class="zh">两个模型共用监督锚点、KL 系数和双窗口解码。只替换全错组的二值反馈，三个种子的 NDCG@10 都有提升。和移除策略梯度的对照相比，完整方案提升 2.49%。</span></p>
       <div id="ablation" class="plot"></div><p class="caption"><span class="en">Dual-window state GRPO minus each control. The first two controls use full history only; the other four use identical dual-window decoding. 95% intervals from 10,000 paired user bootstrap samples.</span><span class="zh">各点为完整方案减去对应对照的 NDCG@10 绝对差。前两项对照只用单窗口，后四项使用相同的双窗口解码。区间来自按用户配对的 10,000 次自助重采样。</span></p>
       <div class="sources"><a href="results/contrasts.csv" download><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg> <span class="en">Source data</span><span class="zh">原始汇总数据</span></a><a href="https://github.com/Ambitionlszz/MiniOneRec/blob/main/reproduction/un11_teacher.py"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m18 16 4-4-4-4"/><path d="m6 8-4 4 4 4"/><path d="m14.5 4-5 16"/></svg> <span class="en">Implementation</span><span class="zh">实现代码</span></a></div>
-    </div>
-  </section>
-  <section id="framework" class="chapter">
-    <div class="wrap">
-      <div class="index">06 <i></i> <span class="en">Framework</span><span class="zh">论文架构</span></div>
-      <h2><span class="en">How the extensions fit into MiniOneRec</span><span class="zh">把三处改动放回 MiniOneRec 原始架构</span></h2>
-      <div class="figure-tools"><div class="selectors"><button aria-pressed="true" data-region="0"><span class="en">Overview</span><span class="zh">全图</span></button><button aria-pressed="false" data-region="1"><span class="en">Semantic IDs</span><span class="zh">语义编码</span></button><button aria-pressed="false" data-region="2"><span class="en">Alignment</span><span class="zh">监督对齐</span></button><button aria-pressed="false" data-region="3"><span class="en">Policy</span><span class="zh">策略优化</span></button></div>
-        <button class="tool zoom" title="Zoom" aria-label="Zoom"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m15 15 6 6"/><path d="m15 9 6-6"/><path d="M21 16v5h-5"/><path d="M21 8V3h-5"/><path d="M3 16v5h5"/><path d="m3 21 6-6"/><path d="M3 8V3h5"/><path d="M9 9 3 3"/></svg></button></div>
-      <figure>
-        <button class="source-art" aria-label="Zoom"><img src="media/framework.webp" alt="MiniOneRec RQ-VAE, SID alignment and GRPO"><span class="spot" hidden></span></button>
-        <figcaption>
-          <div aria-live="polite"><p ><span class="en">The original framework connects a three-token item index, supervised alignment and GRPO. The extensions change the final code assignment, the feedback on misses and the history used during decoding.</span><span class="zh">原图展示商品编码、监督对齐与 GRPO。本项目改进了末码分配和全错组奖励，并在推理时加入双窗口解码。</span></p><p hidden><span class="en">Qwen3-Embedding-4B and a three-level RQ-VAE encode the catalog. Matching final codes within each raw prefix raises distinct IDs from 3,675 to 3,686 without a fourth token.</span><span class="zh">Qwen3-Embedding-4B 编码文本，三级 RQ-VAE 量化。固定原始前两码，在桶内按残差距离做末码最小代价匹配。仍用三个 token，唯一编码由 3,675 个增至 3,686 个。</span></p><p hidden><span class="en">Qwen2.5-0.5B learns next-item prediction and title alignment. The parent then learns from 85% hard labels and 15% out-of-fold ItemCF targets.</span><span class="zh">Qwen2.5-0.5B 先学习下一件商品预测和标题对齐，再混合 85% 真实标签和 15% 折外 ItemCF 软标签，得到后续实验的强监督父模型。</span></p><p hidden><span class="en">The original diagram shows accuracy and rank rewards. The new policy samples 16 legal paths and uses a repeat-state teacher only when every sample misses.</span><span class="zh">原图右侧是准确率和排序奖励。本项目沿合法前缀树独立采样 16 次，命中组用二值反馈，全错组才启用重复状态教师。</span></p></div>
-          <small><a href="https://arxiv.org/pdf/2510.24431#page=5"><span class="en">Kong et al. · Fig. 2</span><span class="zh">MiniOneRec 技术报告 · 图 2</span> <svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg></a>
-          <a href="https://github.com/AkaliKong/MiniOneRec/blob/5f4f733cfda387f7f6f8f158db0d300eed9471c6/assets/minionerec_framework.png"><span class="en">Original image</span><span class="zh">原始图片</span></a></small>
-        </figcaption>
-      </figure>
-
     </div>
   </section>
   <section id="resources" class="chapter">

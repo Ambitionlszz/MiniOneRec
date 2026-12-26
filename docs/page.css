@@ -213,11 +213,12 @@ body.presenting .deck {bottom:13px}
   display:flex;align-items:center;justify-content:space-between;gap:14px
 }
 .figure-tools {margin-top:24px}
+.figure-name {white-space:nowrap}
 .selectors button {font-weight:570;font-size:14px;min-height:36px;padding:7px 14px;border-radius:5px}
 .selectors button[aria-pressed=true] {color:white;background:var(--accent)}
 figure {margin:25px 0 0}
 .source-art {position:relative;display:block;margin:auto;overflow:hidden;cursor:zoom-in;max-width:100%}
-.source-art img {display:block;width:100%;max-height:520px;object-fit:contain}
+.source-art img {display:block;width:100%;height:auto;max-height:520px;object-fit:contain}
 [data-project=MiniOneRec] .source-art {width:min(100%,962px)}
 .spot {position:absolute;pointer-events:none;opacity:0;border:2px solid var(--accent);box-shadow:0 0 0 1600px #f7fafcd9;border-radius:6px}
 .spot.on {opacity:1}

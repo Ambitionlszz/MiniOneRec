@@ -35,6 +35,13 @@
   art.onclick=$('.zoom').onclick=()=>{
     box.classList.remove('zoomed');
     box.showModal();
+    // Keep the fast preview visible while the original PNG loads.
+    const large = $('.scroll-art img');
+    if (large.src !== $('#full-figure').href) {
+      const full = new Image();
+      full.onload = () => { large.src = full.src; };
+      full.src = $('#full-figure').href;
+    }
     label();
   };
   box.onclick=e=>{if(e.target===box) box.close()};
