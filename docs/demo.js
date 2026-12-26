@@ -6,74 +6,68 @@
   const span = Math.max(...support) - Math.min(...support);
   const advantage = support.map(x => (x-mean)/(sd+.0001)*span);
   const demo = document.querySelector('#demo-viz');
-  const windows = document.querySelector('#windows');
-  const t = (en,zh) => document.documentElement.lang.startsWith('zh') ? zh : en;
-  let repeat = 0, reward = 1, draw = 14, dual = 1;
-  const modes = (id, labels, selected) => '<div class="selectors">'+labels.map((label,k) =>
-    '<button data-'+id+'="'+k+'" aria-pressed="'+(selected===k)+'">'+label+'</button>').join('')+'</div>';
 
+  const $ = s => demo.querySelector(s);
+  const t = (en,zh) => document.documentElement.lang.startsWith('zh') ? zh : en;
+  let repeat = 0, state = 1, draw = 14;
+  const choices = (id, labels) => '<div class="selectors">'+labels.map((label,k) =>
+    '<button data-'+id+'="'+k+'">'+label+'</button>').join('')+'</div>';
   function render() {
     demo.innerHTML = `
-      <div class="behavior">
-        <div><h3>${t('One item, two different next steps','同一件商品，下一步却不同')}</h3>
-        <p>${t('Catalog entries #181 and #182 share a name and the prefix a_176, b_42. Final codes c_98 and c_81 separate them.','同名温湿度计 #181 和 #182 共享前缀 a_176、b_42，末码 c_98、c_81 将它们区分开。')}</p></div>
-        <div><div class="state-head">${t('History ends in','历史末尾')}${modes('repeat',['#181','#181 → #181'],repeat)}</div>
-          <div class="distribution"><i></i><i></i></div><div class="stateline"></div>
+      <div class="repeat-panel">
+        <div><small>${t('State signal · training set','状态信号 · 训练集')}</small>
+          <h3>${t('One purchase or two?','同一件商品，连续出现了几次？')}</h3>
+          ${choices('repeat',['#181','#181 → #181'])}
+        </div>
+        <div class="repeat-flow">
+          <span class="next-event"></span>
+          <div class="distribution"><i></i><i></i></div>
+          <span class="frequency"></span>
         </div>
       </div>
-      <div class="state-head"><h3>${t('One group · 16 misses','一组真实采样 · 16 次全错')}</h3>
-        ${modes('reward',[t('Binary','二值奖励'),t('State-aware','状态奖励')],reward)}
+      <div class="policy">
+        <div class="policy-controls"><strong>${t('Group advantage · 0 hits in 16 draws','组内优势 · 16 次采样，0 次命中')}</strong>
+          ${choices('reward',[t('Binary','二值奖励'),t('State-aware','状态奖励')])}</div>
+        <div class="draws">${items.map((id,k)=>'<button data-draw="'+k+'"><i></i><span>'+String(k+1).padStart(2,'0')+'</span></button>').join('')}</div>
+        <div class="adv-readout" aria-live="polite"></div>
       </div>
-      <div class="draws">${items.map((id,k)=>'<button data-draw="'+k+'" aria-label="'+(k+1)+': #'+id+'"><span>'+String(k+1).padStart(2,'0')+'</span><i></i></button>').join('')}</div>
-      <div class="adv-readout" aria-live="polite"></div>
-      <p class="summary-text">${t('The teacher learns item transitions from the other four user folds. Across the three training seeds the share of groups with a nonzero policy advantage rises from','教师从另外四折训练用户中学习状态转移。在三个种子的同批训练采样上，策略优势非零的组占比从')} <strong>44.09% → 91.22%</strong>${t('.','。')}</p>`;
-    windows.innerHTML = `<div class="state-head"><h3>${t('Same weights · seed average','同一份权重 · 三种子平均')}</h3>
-      ${modes('dual',[t('Full history','单窗口'),t('Full + last two','双窗口')],dual)}</div>
-      <div class="stream">
-        <div class="tracks">${[0,1].map((k)=>'<div><small>'+ (k?t('Last two','最近两件'):t('Full input','完整输入'))+'</small>'+
-          Array.from({length:8},(_,j)=>'<i class="'+(j>=6?'recent':'')+'"></i>').join('')+'</div>').join('')}</div>
-        <b>Qwen2.5-0.5B</b><em>Beam 50</em>
-      </div>
-      <div class="window-stats" aria-live="polite"></div>`;
+      <div class="effect"><div><small>${t('Groups with nonzero advantages','产生非零优势的采样组')}</small><strong>44.09% <svg aria-hidden="true" class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg> 91.22%</strong></div>
+      <p>${t('We split users into five folds and learn transitions from the other four. On the same three-seed rollouts, more than nine in ten groups now contribute a policy signal.','按用户分五折，每条训练样本的教师只从另外四折学习转移概率。在三个种子的同批采样中，超过九成的组都能为策略更新提供信号。')}</p></div>`;
     update();
   }
-
   function update() {
-    for(const [key,sel] of Object.entries({repeat, reward, draw, dual})) {
-      document.querySelectorAll('[data-'+key+']').forEach(b=>b.setAttribute('aria-pressed', Number(b.dataset[key])===sel));
+    for (const [key,sel] of Object.entries({repeat,reward:state,draw})) {
+      demo.querySelectorAll('[data-'+key+']').forEach(b=>b.setAttribute('aria-pressed',Number(b.dataset[key])===sel));
     }
-    const amounts = repeat ? [0,240,319] : [320,0,338];
-    demo.querySelectorAll('.distribution i').forEach((b,k)=>b.style.width=amounts[k]/amounts[2]*100+'%');
-    demo.querySelector('.stateline').textContent = t('Next item: ','下一件：')+(repeat?'#182':'#181')+
-      ' · '+amounts[repeat]+' / '+amounts[2]+(repeat?' (75.2%)':' (94.7%)');
+    // Empirical transitions for #181 and the separate recorded rollout use different examples.
+    const [n,total,id] = repeat ? [240,319,182] : [320,338,181];
+    $('.next-event').textContent=t('Next product: ','下一件最常见的是 ')+ '#'+id;
+    $('.frequency').textContent=n+' / '+total+'  ·  '+(n/total*100).toFixed(1)+'%';
+    demo.querySelectorAll('.distribution i').forEach((b,k)=>b.style.width=k===repeat?100*n/total+'%':'0');
     demo.querySelectorAll('.draws button').forEach((b,k)=>{
-      const a = reward ? advantage[k] : 0;
-      b.title = '#'+items[k]+' · '+t('Advantage','优势')+' '+a.toFixed(3);
+      const a=state?advantage[k]:0;
+      b.title='#'+items[k]+' · '+t('Advantage','优势')+' '+a.toFixed(3);
+      b.setAttribute('aria-label',(k+1)+': '+b.title);
       b.classList.toggle('negative',a<0);
-      b.style.setProperty('--height',Math.max(2,Math.abs(a)*25)+'px');
+      b.classList.toggle('neutral',a===0);
+      b.style.setProperty('--height',Math.max(2,Math.abs(a)*23)+'px');
     });
-    demo.querySelector('.adv-readout').innerHTML = '<b>#'+items[draw]+'</b><span>'+t('Reward','奖励')+' '+(reward?support[draw]:0).toFixed(3)+'</span><span>'+
-      t('Advantage','优势')+' '+(reward?advantage[draw]:0).toFixed(3)+'</span>';
-    windows.querySelector('.stream').classList.toggle('dual',!!dual);
-    windows.querySelector('.window-stats').innerHTML =
-      [['NDCG@10',dual?'0.12360':'0.12170'],['HR@10',dual?'0.15865':'0.15549'],
-      [t('4,532 validation requests','4,532 条验证请求耗时'),dual?'15.96 s':'9.56 s']]
-        .map(([k,v])=>'<span>'+k+'<strong>'+v+'</strong></span>').join('');
+    const score = state ? support[draw] : 0;
+    $('.adv-readout').innerHTML='<b>#'+items[draw]+'</b> <span>'+t('Reward','奖励')+' '+score.toFixed(3)+'</span><span>'+
+      t('Advantage','优势')+' '+(state?advantage[draw]:0).toFixed(3)+'</span><em>'+
+      (!state?t('All 16 rewards are tied.','16 个候选得分相同。'):advantage[draw]>0?t('Above the group mean','高于组内均值'):t('Below the group mean','低于组内均值'))+'</em>';
   }
-  function select(event) {
+  demo.addEventListener('click',event=>{
     const b=event.target.closest('button');
-    if(!b) return;
+    if (!b) return;
     const d=b.dataset;
     if ('draw' in d) draw=Number(d.draw);
     if ('repeat' in d) repeat=Number(d.repeat);
-    if ('reward' in d) reward=Number(d.reward);
-    if ('dual' in d) dual=Number(d.dual);
+    if ('reward' in d) state=Number(d.reward);
     update();
-  }
-  demo.addEventListener('click',select);
-  windows.addEventListener('click',select);
-  window.addEventListener('project-language',render);
+  });
   render();
+  window.addEventListener('project-language',render);
 })();
 
 // Replay the earlier single-window decoder independently of the validation comparisons.

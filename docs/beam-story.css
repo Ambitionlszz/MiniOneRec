@@ -1,0 +1,89 @@
+#beam-story {
+  --bs-blue:#2964b4;
+  container:beam-story / inline-size;
+  color:var(--ink);
+  background:white;
+  padding:16px 20px 19px;
+  font-variant-numeric:tabular-nums;
+  letter-spacing:0;
+}
+#beam-story * {box-sizing:border-box;letter-spacing:0}
+#beam-story .bs-bar, #beam-story .bs-select, #beam-story button,
+#beam-story .bs-metric div {display:flex;align-items:center}
+#beam-story .bs-bar {gap:20px;font-size:14px;line-height:1.5}
+#beam-story .bs-select {gap:3px;border-radius:7px;padding:3px;background:#eef2f3}
+#beam-story button {
+  font:inherit;font-weight:580;white-space:nowrap;
+  border:0;border-radius:5px;justify-content:center;gap:7px;
+  height:36px;padding:0 15px;background:none;color:var(--muted);cursor:pointer
+}
+#beam-story button:hover {color:var(--accent);background:var(--soft)}
+#beam-story button[aria-pressed=true] {background:var(--accent);color:white}
+#beam-story button[data-mode="1"][aria-pressed=true] {background:var(--bs-blue)}
+#beam-story button[data-mode="play"] {width:38px;flex:none;margin-left:auto;padding:0}
+#beam-story button:focus-visible {outline:2px solid var(--accent);outline-offset:2px}
+#beam-story .bs-example {color:var(--muted)}
+#beam-story .bs-example strong {font-weight:650;color:var(--ink);margin-right:10px}
+#beam-story .bs-diagram {margin:12px 0 16px}
+#beam-story .bs-plot {display:block;width:100%}
+#beam-story .bs-wire {stroke-linecap:round;stroke-dasharray:24 127;stroke-dashoffset:25;opacity:0}
+#beam-story .bs-results {
+  display:grid;grid-template-columns:.95fr 1fr 1fr 1fr;
+  border-top:1px solid var(--line);padding-top:17px;
+  font-size:13px;line-height:1.45;color:var(--muted);font-weight:500
+}
+#beam-story .bs-results>div {display:flex;flex-direction:column;justify-content:center;gap:5px}
+#beam-story .bs-source strong {color:var(--ink);font-size:15px;font-weight:670}
+#beam-story .bs-metric {padding-left:12%;border-left:1px solid var(--line)}
+#beam-story .bs-metric div {gap:10px;font:17px/1.4 var(--mono)}
+#beam-story .bs-metric b {font-weight:510;white-space:nowrap}
+#beam-story .bs-metric svg {color:#778a97}
+#beam-story[data-windows="2"] .bs-metric b:last-child {color:var(--accent);font-weight:740}
+#beam-story[data-windows="1"] .bs-metric b:first-child {color:var(--bs-blue);font-weight:740}
+#beam-story[data-windows="2"] .bs-metric:last-child b:last-child {color:#ab571b}
+
+@container beam-story (max-width:920px) {
+  #beam-story .bs-bar {gap:12px}
+  #beam-story .bs-metric {padding-left:6%}
+  #beam-story .bs-metric div {font-size:15px;gap:7px}
+}
+@container beam-story (max-width:789.99px) {
+  #beam-story .bs-plot {max-width:390px;margin:auto}
+  #beam-story .bs-bar {flex-wrap:wrap;gap:12px}
+  #beam-story .bs-example {order:3;width:100%;font-size:13px}
+  #beam-story .bs-results {display:flex;flex-direction:column;gap:10px}
+  #beam-story .bs-results>div {align-items:center;flex-direction:row;justify-content:space-between;border:0;padding:0}
+  #beam-story .bs-source {margin-bottom:4px}
+  #beam-story .bs-source strong {font-size:14px}
+  #beam-story .bs-metric div {font-size:15px;gap:7px}
+  #beam-story button {padding:0 11px}
+}
+@container beam-story (max-width:360px) {
+  #beam-story .bs-source span {text-align:right}
+  #beam-story .bs-source strong {white-space:nowrap}
+  #beam-story .bs-results {font-size:12px}
+  #beam-story .bs-metric div {font-size:14px;gap:4px}
+  #beam-story .bs-metric:last-child span {max-width:108px}
+  #beam-story .bs-bar {gap:7px}
+  #beam-story button {font-size:13px;padding:0 9px}
+}
+@media (max-width:560px) {
+  #beam-story {padding:12px 8px 16px}
+}
+@media (prefers-reduced-motion:no-preference) {
+  #beam-story .bs-wire {animation:bs-stream .56s ease-in-out}
+  #beam-story .bs-pulse {animation:bs-emerge .6s ease-out backwards;transform-box:fill-box;transform-origin:center}
+}
+@media (prefers-reduced-motion:reduce) {
+  #beam-story button[data-mode="play"] {display:none}
+}
+@keyframes bs-stream {
+  0% {stroke-dashoffset:25;opacity:0}
+  15%,85% {opacity:1}
+  100% {stroke-dashoffset:-101;opacity:0}
+}
+@keyframes bs-emerge {
+  0% {opacity:.55}
+  45% {opacity:1;transform:scale(1.1)}
+  100% {transform:scale(1)}
+}
