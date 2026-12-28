@@ -115,7 +115,7 @@
       path.setAttribute('d', next ? path.dataset.split : path.dataset.merged));
     root.querySelectorAll('[data-mode]').forEach(button =>
       button.setAttribute('aria-pressed', String(button.dataset.mode === root.dataset.sid)));
-    const count = next ? t('0 collisions','0 冲突') : t('11 collisions','11 组冲突');
+    const count = next ? t('0 collisions','0 冲突') : t('11 repeated assignments','11 个重复分配');
     $('.ss-count').innerHTML = icon(next ? 'check' : 'alert') + count;
     $('.ss-readout').textContent = title + '. ' + items.map(({id,last}) =>
       `#${id}: a_176 b_42 c_${next ? last : 0}`).join('. ') + '. ' + count;

@@ -162,7 +162,7 @@
     const data = [
       ['NDCG@10','0.12170','0.12360'],
       ['HR@10','0.15549','0.15865'],
-      [t('Mean total · 4,532 requests','4,532 条请求 · 平均总耗时'),'9.56 s','15.96 s']
+      [t('Batch decode time · 4,532 requests','4,532 条请求 · 平均批量解码耗时'),'9.53 s','15.89 s']
     ];
     return `<div class="bs-results">
       <div class="bs-source"><strong>${t('Validation · D','验证集 · D')}</strong>
